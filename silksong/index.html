@@ -182,6 +182,10 @@ footer{font-size:12px;color:var(--dim);padding:6px 14px;border-top:1px solid var
       <div class="progress"><h2 id="total"></h2><div class="pbar"><i id="pfill" style="width:0"></i></div></div>
       <div class="search"><input type="search" id="q" data-i18n-aria="search" autocomplete="off"></div>
       <div class="row">
+        <button type="button" class="chip" id="focusPharloom">Pharloom</button>
+        <button type="button" class="chip" id="focusSea">Sea of Sorrow</button>
+      </div>
+      <div class="row">
         <button type="button" class="chip" id="showAll" data-i18n="showAll"></button>
         <button type="button" class="chip" id="hideAll" data-i18n="hideAll"></button>
         <label class="toggle"><input type="checkbox" id="showGot"> <span data-i18n="showGot"></span></label>
@@ -283,10 +287,15 @@ const GROUPS = [
     "Materium": ["Materium", "Materium", "materium", "#4d6670"], "Mementos": ["Memento", "Mementos", "memento", "#5b4a8f"],
   }],
   ["grpEnemies", { Journal: ["Diario del Cacciatore", "Hunter's Journal", null, "#3b2430"] }],
+  ["Sea of Sorrow", {
+    "DLC Gear": ["Equipaggiamento", "Gear", "tool", "#246579"], "DLC Maps": ["Mappe", "Maps", "quill", "#246579"],
+    "DLC Collectibles": ["Collezionabili", "Collectibles", "relic", "#246579"], "DLC Wishes": ["Desideri", "Wishes", "wish", "#246579"],
+    "Reelbugs": ["Reelbugs", "Reelbugs"],
+  }],
   ["grpOff", { "Stats": ["Statistiche", "Stats"] }],
 ];
 const CAT = Object.assign({}, ...GROUPS.map(g => g[1]));
-const OFF = new Set(Object.keys(GROUPS[GROUPS.length - 1][1]));
+const OFF = new Set(["Reelbugs", "Stats"]);
 const HIDDEN_BY_DEFAULT = new Set(["Rosary Caches", "Shell Shard Caches", "Breakable Walls", "Void Masses", "Rhinogrunds", "Covetous Pilgrims", "Shardillards", "Journal",
   "Bosses", "Tasks", "Materium", "Mementos", "Bellhome", "Mapping Supplies"]);
 const t = I18N.t;
@@ -333,6 +342,7 @@ function checker(save) {
       case "journal": return !!journal.get(id) && journal.get(id).Record.Kills >= 0;
       case "crest": return !!data("ToolEquips", id)?.IsUnlocked;
       case "collectable": return (data("Collectables", id)?.Amount || 0) > 0;
+      case "reelbug": return !!data("ReelbugsDeposited", id)?.IsDeposited || (data("Collectables", id)?.Amount || 0) > 0;
       case "relic": return !!data("Relics", id)?.IsCollected;
       case "materium": { const e = data("MateriumCollected", id); return !!pd.ConstructedMaterium && !!(e?.IsCollected || e?.HasSeenInRelicBoard); }
       case "quest": return !!data("QuestCompletionData", id)?.IsCompleted;
@@ -365,15 +375,32 @@ function beastState(e) {
   return k >= e.k ? { cls: "done", text: t("complete") } : { cls: "", text: t("left", e.k - k), pct: 100 * k / e.k };
 }
 const faceStyle = (e, px) => e.img ? `background-image:url(${esc(e.img)});background-size:contain;background-position:center`
+  : e.i === undefined ? "background-image:url(pins/beast.png);background-size:contain;background-position:center"
   : `background-image:url(bestiary.webp);background-size:${SS.cols * px}px auto;background-position:-${(e.i % SS.cols) * px}px -${Math.floor(e.i / SS.cols) * px}px`;
 
 // ---- map
 const [W, H] = SS.size;
-const map = L.map("map", { crs: L.CRS.Simple, minZoom: -3, maxZoom: 1, zoomSnap: 0.25, attributionControl: false });
+const map = L.map("map", { crs: L.CRS.Simple, minZoom: -5, maxZoom: 1, zoomSnap: 0.25, attributionControl: false });
 const bounds = [[-H, 0], [0, W]];
 L.imageOverlay("map.webp", bounds).addTo(map);
 map.fitBounds(bounds);
 map.setMaxBounds(L.latLngBounds(bounds).pad(0.15));
+const seaLabels = SS.labels.filter(l => l.key.startsWith("BAY_LOCATION_") || l.key === "AREA_PIRATE_FLAGSHIP");
+if (seaLabels.length) {
+  const sea = L.latLngBounds(seaLabels.map(l => [-l.y, l.x]));
+  const coast = SS.labels.find(l => l.key === "PHARLOOM_BAY");
+  if (coast) sea.extend([-coast.y, coast.x]);
+  document.getElementById("focusSea").onclick = () => {
+    map.fitBounds(sea.pad(0.22), { maxZoom: -0.75, animate: false });
+    const list = document.getElementById("cats");
+    const gear = list.querySelector('[data-g="DLC Gear"]');
+    if (gear) list.scrollTop += gear.previousElementSibling.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  };
+  document.getElementById("focusPharloom").onclick = () => {
+    map.fitBounds([[-H, 0], [0, sea.getWest()]], { padding: [12, 12], animate: false });
+    document.getElementById("cats").scrollTop = 0;
+  };
+}
 const labelLayer = L.layerGroup().addTo(map);
 const pinLayer = L.layerGroup().addTo(map);
 const updateZoomClass = () => {
@@ -444,7 +471,8 @@ function drawList() {
   let html = "";
   GROUPS.forEach(([gkey, cats], gi) => {
     const gs = Object.keys(cats).filter(TOGGLABLE), on = gs.filter(g => shown.has(g)).length;
-    html += gs.length ? `<label class="grp" data-grp="${gi}"><input type="checkbox"${on === gs.length ? " checked" : ""} data-mixed="${+(on > 0 && on < gs.length)}"> ${t(gkey)}</label>` : `<div class="grp">${t(gkey)}</div>`;
+    const groupName = gkey === "Sea of Sorrow" ? gkey : t(gkey);
+    html += gs.length ? `<label class="grp" data-grp="${gi}"><input type="checkbox"${on === gs.length ? " checked" : ""} data-mixed="${+(on > 0 && on < gs.length)}"> ${groupName}</label>` : `<div class="grp">${groupName}</div>`;
     for (const g of Object.keys(cats)) {
       let n, total, body;
       if (g === "Journal") {
@@ -487,6 +515,7 @@ function drawJournal() {
     .map(([e, i, s]) => `<li class="beast ${s.cls}"><div class="face" style="${faceStyle(e, 64)}" role="img" aria-label="${esc(beastName(e))}"></div>
       <div><h3>${esc(beastName(e))}</h3><p class="st">${esc(s.text)}</p>
         ${pinned.has(i) ? `<p><button type="button" class="onmap" data-e="${i}">${t("onMap")}</button></p>` : ""}
+        ${e.d && s.cls !== "unseen" ? `<p>${esc(e.d)}</p>` : ""}
         ${s.pct !== undefined ? `<div class="kbar"><i style="width:${s.pct}%"></i></div>` : ""}</div></li>`).join("");
 }
 
@@ -501,6 +530,10 @@ const inSec = name => it => it.s === name || it.c === name;
 const quest = id => () => chk.has({ type: "quest", internalId: id });
 const ended = p => p.CompletedEndings > 0;
 const ACH_CHECK = {
+  BAY_DEFEAT_BLUEBLOOD: "bayPirateBossDefeated_posX",
+  BAY_DEFEAT_ANGEL: "defeatedBlueAngel",
+  BAY_GET_SUB: "UnlockedBaySubmersible",
+  BAY_GET_MEMENTO: "BayMansionAttendantGaveMemento",
   FIRST_TOOL: () => sect(inSec("Tools"), 1), ALL_TOOLS: () => sect(inSec("Tools")),
   FIRST_SILK_SKILL: () => sect(inSec("Silk Skills"), 1), ALL_SILK_SKILLS: () => sect(inSec("Silk Skills")),
   FIRST_CREST: () => SS_CRESTS.some(c => chk.has({ type: "crest", internalId: c })), ALL_CRESTS: () => SS_CRESTS.every(c => chk.has({ type: "crest", internalId: c })),

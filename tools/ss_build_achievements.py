@@ -1,5 +1,5 @@
 # Build silksong/achievements.js (keys, hidden flag, EN/IT name and text in the game's order) + achievements.webp (icon sheet).
-import json, os, sys, base64, re, html, warnings
+import json, os, sys, base64, re, html, warnings, glob
 warnings.filterwarnings("ignore")
 sys.path.insert(0, ".")
 from ss_env import *
@@ -7,8 +7,9 @@ from Crypto.Cipher import AES
 from PIL import Image
 
 OUT, CELL, COLS = sys.argv[1], 64, 10
+# Sea of Sorrow's icons live in a separate "_patch" atlas, so load every achievement atlas
 env = UnityPy.load(AA + r"\dataassets_assets_assets\dataassets\achievementslist.asset.bundle",
-                   AA + r"\atlases_assets_assets\sprites\_atlases\achievement_icons_hornet.spriteatlas.bundle")
+                   *glob.glob(AA + r"\atlases_assets_assets\sprites\_atlases\achievement_icons_hornet*.spriteatlas.bundle"))
 res = UnityPy.load(DATA + r"\resources.assets")
 
 def sheet(lang, name):

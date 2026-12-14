@@ -28,7 +28,7 @@ for key, name in PINS.items():
     im.save(os.path.join(OUT, "pins", key + ".png"), optimize=True)
 
 CELL, COLS = 96, 16
-env = UnityPy.load(A + r"\journal_enemy_icons.spriteatlas.bundle")
+env = UnityPy.load(A + r"\journal_enemy_icons.spriteatlas.bundle", A + r"\journal_enemy_icons_patch.spriteatlas.bundle")
 icons = sorted((o.peek_name(), o) for o in env.objects if o.type.name == "Sprite")
 rows = (len(icons) + COLS - 1) // COLS
 sheet = Image.new("RGBA", (COLS * CELL, rows * CELL), (0, 0, 0, 0))

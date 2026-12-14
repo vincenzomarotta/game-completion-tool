@@ -3,8 +3,10 @@
 import json, os, re, shutil, sys, base64, html, warnings
 warnings.filterwarnings("ignore")
 sys.path.insert(0, ".")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ss_env import *
 from Crypto.Cipher import AES
+from ss_sea_of_sorrow import DLC_PICKUPS, build_dlc
 
 OUT = sys.argv[1]
 d = json.load(open("ss/dict.json"))
@@ -28,11 +30,8 @@ def sheet(lang, name):
     return {k: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(v))).strip() for k, v in re.findall(r'<entry name="([^"]+)">(.*?)</entry>', raw, re.S)}
 J_IT = sheet("IT", "Journal")
 rec_env = UnityPy.load(AA + r"\dataassets_assets_assets\dataassets\enemyjournal\journalrecords.bundle")
-REC_KEY = {}
-for o in rec_env.objects:
-    if o.type.name == "MonoBehaviour":
-        dd = o.parse_as_dict()
-        REC_KEY[dd["m_Name"]] = dd["displayName"]["Key"]
+records = {record["m_Name"]: record for o in rec_env.objects if o.type.name == "MonoBehaviour"
+           for record in [o.parse_as_dict()]}
 
 CATS = {
     "Mask Shards": "mask", "Spool Fragments": "spool", "Memory Lockets": "locket", "Craftmetals": "metal", "Mossberries": "berry",
@@ -93,7 +92,7 @@ for cat in d:
             ps = infos(it["parsingInfo"])
             if cat["name"] == "Hunter's Journal":
                 jid = ps[0]["internalId"]
-                rec = {"n": it["name"], "it": J_IT.get(REC_KEY.get(jid, ""), it["name"]), "id": jid,
+                rec = {"n": it["name"], "it": J_IT.get(records.get(jid, {}).get("displayName", {}).get("Key"), it["name"]), "id": jid,
                        "k": (it.get("additionalMeta") or {}).get("killsRequired", 1)}
                 if jid in best["index"]:
                     rec["i"] = best["index"][jid]
@@ -119,6 +118,24 @@ for cat in d:
                 rec["p"], rec["r"] = pin
                 rec["i"] = SECTION_PIN.get(sec.get("name"), CATS[cat["name"]])
             items.append(rec)
+
+dlc_items, dlc_journal = build_dlc(sheet, records, best["index"], {entry["id"] for entry in journal}, refs)
+for rec, scene, pin_kind in dlc_items:
+    room = to_map(scene, None, None) if scene else None
+    rule = rec["t"]
+    if rule["type"] == "sceneDataBool":
+        hit = next(h for h in refs["collectable:" + DLC_PICKUPS[scene]]
+                   if h[0].lower() == scene.lower() and h[3] == rule["internalId"][1])
+        pin = to_map(scene, hit[1:3], size_ci.get(scene.lower()))
+    else:
+        pin = ref_pin([rule]) if room else None
+    if not pin or (room and pin[1] != room[1]):
+        pin = room
+    if pin:
+        rec["p"], rec["r"] = pin
+        rec["i"] = pin_kind
+    items.append(rec)
+journal.extend(dlc_journal)
 
 # Enemy pins: one per enemy type per room, at the first placement found in that scene.
 jidx = {e["id"]: i for i, e in enumerate(journal)}
@@ -168,6 +185,11 @@ for jid, key in MANUAL_ZONE.items():
     lab = next((l for l in labels["labels"] if l["key"] == key), None)
     if jid in jidx and jidx[jid] not in pinned and lab:
         epins.append([jidx[jid], round(lab["x"]), round(lab["y"]), key, 0])
+
+# This boss is summoned by fishing, so the scene scan doesn't find a direct journal record reference.
+angel = to_map("bay_cave_10", None, None)
+if angel and "Blueblood Angel" in jidx and jidx["Blueblood Angel"] not in pinned:
+    epins.append([jidx["Blueblood Angel"], *angel[0], angel[1], 0])
 
 # Bosses without a pin of their own sit where their Hunter's Journal entry is pinned (same name or journal id).
 first_pin = {}

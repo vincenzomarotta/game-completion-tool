@@ -35,6 +35,18 @@ def sheet(lang, name):
     raw = raw[:-raw[-1]].decode("utf8")
     return {k: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(v))).strip() for k, v in re.findall(r'<entry name="([^"]+)">(.*?)</entry>', raw, re.S)}
 ZONES = {"en": sheet("EN", "Map Zones"), "it": sheet("IT", "Map Zones")}
+# Sea of Sorrow: in the game every island is drawn on the same spot and shown alone while you're there. Here they are
+# laid out east of Pharloom, each with its own title.
+SEA = {"Bay_Island_Twins": "BAY_LOCATION_TWINS", "Bay_Island_Clam": "BAY_LOCATION_CLAM", "Bay_Island_Tavern": "BAY_LOCATION_TAVERN",
+       "Bay_Island_Test": "BAY_LOCATION_REEF", "Bay_Island_Pillars": "BAY_LOCATION_PILLARS", "Bay_Island": "BAY_LOCATION_BLUEISLAND",
+       "Bay_Fort": "BAY_LOCATION_FORT", "Bay_Mansion": "BAY_LOCATION_MANSION", "Kelp_Forest": "BAY_LOCATION_DEEPCAVE",
+       "Galleon": "AREA_PIRATE_FLAGSHIP"}
+SEA_ROWS = [["Bay_Island_Twins", "Bay_Island_Clam", "Bay_Island_Tavern", "Bay_Island_Test"],
+            ["Bay_Island_Pillars", "Bay_Island", "Bay_Fort"],
+            ["Bay_Mansion", "Kelp_Forest", "Galleon"]]
+_bay = {"en": sheet("EN", "Bay"), "it": sheet("IT", "Bay")}
+for lang in ZONES:
+    ZONES[lang].update({k: _bay[lang].get(k, _bay["en"][k]) for k in SEA.values()})
 
 def tr(g):
     c = comps(g)
@@ -110,19 +122,37 @@ def _pick_sprite(name, gms, sr):
 gm = next(o.read() for o in env.objects if o.type.name == "GameObject" and o.peek_name() == "Game_Map_Hornet")
 placed, ghosts, labels_raw, area_key, sub_key = [], [], [], {}, {}
 SKIP = {"Pan Audio Loop", "Main Quest Pins", "Compass Icon", "Shade Pos", "Map Markers", "Flea Tracker Markers"}
+class XY:
+    def __init__(self, x, y): self.x, self.y = x, y
+
+def rooms_of(at):
+    """(room transform, parent origin, parent scale). Sea of Sorrow areas nest one level more (area > island > rooms):
+    a child without a sprite whose own children have sprites is such a group, so its rooms are yielded instead."""
+    s = at.m_LocalScale
+    for rt in [c.read() for c in at.m_Children]:
+        rgo = rt.m_GameObject.read()
+        kids = [c.read() for c in rt.m_Children]
+        if (not comps(rgo).get("SpriteRenderer") and not rgo.m_Name.startswith("Area Name")
+                and any(comps(k.m_GameObject.read()).get("SpriteRenderer") for k in kids)):
+            o = XY(at.m_LocalPosition.x + rt.m_LocalPosition.x * s.x, at.m_LocalPosition.y + rt.m_LocalPosition.y * s.y)
+            for k in kids:
+                yield k, o, XY(s.x * rt.m_LocalScale.x, s.y * rt.m_LocalScale.y), rgo.m_Name
+        else:
+            yield rt, at.m_LocalPosition, s, None
+
 for at in [c.read() for c in tr(gm).m_Children]:
     ago = at.m_GameObject.read()
     if ago.m_Name in SKIP:
         continue
-    s = at.m_LocalScale
-    for rt in [c.read() for c in at.m_Children]:
+    for rt, o, s, group in rooms_of(at):
         rgo = rt.m_GameObject.read()
-        x = at.m_LocalPosition.x + rt.m_LocalPosition.x * s.x
-        y = at.m_LocalPosition.y + rt.m_LocalPosition.y * s.y
+        area = group if group in SEA else ago.m_Name  # a sea island is its own area
+        x = o.x + rt.m_LocalPosition.x * s.x
+        y = o.y + rt.m_LocalPosition.y * s.y
         if rgo.m_Name.startswith("Area Name"):          # the area's own title, placed by the game
             k = label_key(rgo)
             if k:
-                labels_raw.append(("area", k, x, y, rt.m_LocalPosition.x == 0 and rt.m_LocalPosition.y == 0)); area_key.setdefault(ago.m_Name, []).append((k, x, y))
+                labels_raw.append(("area", k, x, y, rt.m_LocalPosition.x == 0 and rt.m_LocalPosition.y == 0)); area_key.setdefault(area, []).append((k, x, y))
             continue
         for ch in [c.read() for c in rt.m_Children]:    # sub-area titles sit under rooms
             cgo = ch.m_GameObject.read()
@@ -130,7 +160,7 @@ for at in [c.read() for c in tr(gm).m_Children]:
                 k = label_key(cgo)
                 if k:
                     lx, ly = x + ch.m_LocalPosition.x * s.x, y + ch.m_LocalPosition.y * s.y
-                    labels_raw.append(("sub", k, lx, ly, False)); sub_key.setdefault(ago.m_Name, []).append((k, lx, ly))
+                    labels_raw.append(("sub", k, lx, ly, False)); sub_key.setdefault(area, []).append((k, lx, ly))
         srs = comps(rgo).get("SpriteRenderer")
         if not srs or re.search(r"broken|shade_fader", rgo.m_Name, re.I):
             continue
@@ -147,7 +177,37 @@ for at in [c.read() for c in tr(gm).m_Children]:
             print("no sprite", rgo.m_Name); continue
         c = sr.m_Color
         # not drawn, but items and enemies in these scenes still need a position
-        (ghosts if ACT3 and "act3MapUpdated" in hide else placed).append((rgo.m_Name, x, y, sp, ago.m_Name, rt.m_LocalScale.x * s.x, rt.m_LocalScale.y * s.y, (c.r, c.g, c.b)))
+        (ghosts if ACT3 and "act3MapUpdated" in hide else placed).append((rgo.m_Name, x, y, sp, area, rt.m_LocalScale.x * s.x, rt.m_LocalScale.y * s.y, (c.r, c.g, c.b)))
+
+def box(p):
+    scene, x, y, sp, area, sx, sy, col = p
+    w, h = sp.m_Rect.width / sp.m_PixelsToUnits * abs(sx), sp.m_Rect.height / sp.m_PixelsToUnits * abs(sy)
+    return x - sp.m_Pivot.x * w, y - sp.m_Pivot.y * h, x + (1 - sp.m_Pivot.x) * w, y + (1 - sp.m_Pivot.y) * h
+
+def lay_out_sea():
+    groups = {g: [p for p in placed + ghosts if p[4] == g] for g in SEA}
+    bounds = {g: [f(b[i] for b in map(box, ps)) for i, f in ((0, min), (1, min), (2, max), (3, max))] for g, ps in groups.items() if ps}
+    land = [box(p) for p in placed if p[4] not in SEA]
+    bay = [box(p) for p in placed if p[4] == "Pharloom_Bay"]
+    x0, top, GAP = max(b[2] for b in land) + 3, max(b[3] for b in bay), 2.0  # right of Pharloom, from the Bay's height
+    moves = {}
+    for row in SEA_ROWS:
+        row = [g for g in row if g in bounds]
+        x, height = x0, max(bounds[g][3] - bounds[g][1] for g in row)
+        for g in row:
+            gx0, gy0, gx1, gy1 = bounds[g]
+            moves[g] = (x - gx0, top - gy1)
+            x += gx1 - gx0 + GAP
+        top -= height + GAP
+    for lst in (placed, ghosts):
+        lst[:] = [(p[0], p[1] + moves[p[4]][0], p[2] + moves[p[4]][1]) + p[3:] if p[4] in moves else p for p in lst]
+    for g, (dx, dy) in moves.items():  # one title per island, at the top of its block
+        gx0, gy0, gx1, gy1 = bounds[g]
+        k = SEA[g]
+        area_key[g] = [(k, (gx0 + gx1) / 2 + dx, gy1 + dy + 0.4)]
+        labels_raw[:] = [l for l in labels_raw if ZONES["en"].get(l[1]) != ZONES["en"][k]]
+        labels_raw.append(("area", k, (gx0 + gx1) / 2 + dx, gy1 + dy + 0.4, False))
+lay_out_sea()
 
 boxes = []
 for scene, x, y, sp, area, sx, sy, col in placed:
@@ -244,7 +304,7 @@ for kind, k, x, y, at_origin in labels_raw:
         continue
     seen.update([(kind, k), ZONES["en"][k]])
     zb = zone_boxes.get(k)
-    if kind == "area" and zb:
+    if kind == "area" and zb and k not in SEA.values():
         # some titles are anchored far from their rooms (e.g. The Abyss): move those to the zone's centre
         near = any(b[0] - 2 <= x <= b[2] + 2 and b[1] - 2 <= y <= b[3] + 2 for b in zb)
         if not near or at_origin:  # titles left at the area origin were never placed by hand

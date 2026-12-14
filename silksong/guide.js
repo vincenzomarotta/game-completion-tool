@@ -1,6 +1,50 @@
 // How to get each achievement: [English steps, Italian steps]. A string is one paragraph, an array is a numbered list.
 // Written by hand from the game files and community guides; names stay in English like in the game.
 window.GUIDE = {
+  BAY_GET_SUB: [[
+    "From Act 2, cross the lake in Putrified Ducts and take the passage on the far side toward Pharloom Bay. At the waterfront, speak to Boatbug to open island travel.",
+    "Sail to Clambite Cove and climb the Gust Clam updrafts. Clear the telescope at the top and look through it to discover Gamorga.",
+    "Find Peep above The Salty Shell and accept Bugs Adrift. Have Boatbug take you to Reelers’ Raft, start the encounter on the platform and clear the waves to recover the Lightning Bulb.",
+    "Return to Boatbug with the bulb and sail to Gamorga. Descend through the laboratory and interact with the Seaswimmer at its dock to unlock Voyager."
+  ], [
+    "Dall’Atto 2, attraversa il lago nei Putrified Ducts e imbocca il passaggio sulla sponda opposta verso Pharloom Bay. Al porto parla con Boatbug per sbloccare i viaggi tra le isole.",
+    "Vai a Clambite Cove e sfrutta le correnti dei Gust Clam. Libera il telescopio in cima e guardaci attraverso per scoprire Gamorga.",
+    "Trova Peep sopra The Salty Shell e accetta Bugs Adrift. Fatti portare da Boatbug a Reelers’ Raft, avvia lo scontro sulla piattaforma e supera le ondate per recuperare il Lightning Bulb.",
+    "Riporta il bulbo a Boatbug e salpa per Gamorga. Scendi nel laboratorio e interagisci con il Seaswimmer al molo per ottenere Voyager."
+  ]],
+  BAY_DEFEAT_BLUEBLOOD: [[
+    "Get the Seaswimmer in Gamorga, then return to Pharloom Bay and repel the raid. The first fight with Captain Blueblood advances the story.",
+    "Accept the Sea of Sorrow wish in Pharloom Bay. Travel to Drowned Depths, defeat Dreadclaw, collect the Lodestone and deliver it to Meego near the top of Scourer's Fort. Clear the ambush there and speak to him again.",
+    "Sail to Hatchery Rock and fight across the fleet to board The Dauntilus. Collect the ship's map before destroying the engines if you want it for your save. Find it above a pirate in the lower corridor left of the entrance bench.",
+    "Destroy the engines and escape through the flooded passages. Climb Hatchery Rock and defeat Captain Blueblood in the rematch to earn Marauder. Bind the crest upgrade before leaving if you also want the upgraded Seafarer Crest."
+  ], [
+    "Recupera il Seaswimmer a Gamorga, poi torna a Pharloom Bay e respingi l’assalto. Il primo scontro con Captain Blueblood fa avanzare la storia.",
+    "Accetta Sea of Sorrow a Pharloom Bay. Raggiungi Drowned Depths, sconfiggi Dreadclaw, raccogli il Lodestone e portalo a Meego nella parte alta di Scourer's Fort. Supera l’imboscata e parlagli di nuovo.",
+    "Salpa per Hatchery Rock e attraversa la flotta fino a The Dauntilus. Se vuoi tenere la mappa della nave, recuperala prima di distruggere i motori. Si trova sopra un pirata nel corridoio inferiore a sinistra della prima panchina.",
+    "Distruggi i motori e fuggi per i passaggi allagati. Sali su Hatchery Rock e vinci la rivincita con Captain Blueblood per ottenere Marauder. Prima di andartene, usa Bind sul potenziamento se vuoi anche la versione evoluta della Seafarer Crest."
+  ]],
+  BAY_DEFEAT_ANGEL: [[
+    "Get the Linecaster from Saltservant Scratch in Saltbreak Manor and equip it at a bench. Collect different Reelbugs and register them with Scratch until you have the Bedchamber Key at 36 species.",
+    "Unlock the upper bedchamber in Saltbreak Manor and collect the Lifeblood Lure. Switch the Linecaster to that lure.",
+    "Take the Seaswimmer to Drowned Depths. Search the lower-left side for the breakable wall leading to a hidden pool with blue growth. Cast into that pool and reel in the bite to summon Plasmidia.",
+    "Defeat Plasmidia to earn Daughter of the Depths. Pick up the Deep Pearl reward to count it toward your save's completion."
+  ], [
+    "Prendi il Linecaster da Saltservant Scratch a Saltbreak Manor ed equipaggialo a una panchina. Registra specie diverse di Reelbug da Scratch fino a ottenerne 36 e ricevere la Bedchamber Key.",
+    "Apri la camera al piano superiore di Saltbreak Manor e raccogli il Lifeblood Lure. Selezionalo con il Linecaster.",
+    "Porta il Seaswimmer a Drowned Depths. Cerca in basso a sinistra il muro rompibile che conduce a una pozza con vegetazione blu. Lancia l’esca nella pozza e recuperala quando abbocca per evocare Plasmidia.",
+    "Sconfiggi Plasmidia per ottenere Daughter of the Depths. Raccogli il Deep Pearl per registrarlo nel completamento del salvataggio."
+  ]],
+  BAY_GET_MEMENTO: [[
+    "Start Reeler's Rite with Saltservant Scratch at Saltbreak Manor. Equip the Linecaster in a red slot. Cast into a fishable pool and press attack when you see the large splash, then pick up your catch.",
+    "Take your catches to Scratch to register distinct species. At 12 you receive a Memory Locket. At 22 you get a Lava Lure for volcanic pools. At 36 you get the Bedchamber Key and can retrieve the Lifeblood Lure from the manor's upper bedroom.",
+    "Load your save here and open Reelbugs in the map sidebar. Use the region clue next to each missing species to plan your route. Fish in both the base-game regions and Sea of Sorrow, and change pools or lures when catches repeat.",
+    "After catching all 60 species, return to Scratch and register the remaining catches. Speak to Scratch to receive the Reeler's Memento and unlock Angler."
+  ], [
+    "Inizia Reeler's Rite con Saltservant Scratch a Saltbreak Manor. Equipaggia il Linecaster in uno slot rosso. Lancia l’esca in una pozza dove si può pescare, premi attacco al grosso spruzzo e raccogli la preda.",
+    "Porta le catture a Scratch per registrare le specie. A 12 ricevi un Memory Locket. A 22 ottieni il Lava Lure per le pozze vulcaniche. A 36 ricevi la Bedchamber Key e puoi prendere il Lifeblood Lure nella camera al piano di sopra.",
+    "Carica il salvataggio e apri Reelbugs nella barra laterale della mappa. Usa l’indizio accanto a ogni specie mancante per pianificare il giro. Pesca sia nel gioco base sia in Sea of Sorrow e cambia pozza o esca quando trovi solo doppioni.",
+    "Una volta catturate tutte e 60 le specie, torna da Scratch e registra quelle rimaste. Parlagli per ricevere il Reeler's Memento e sbloccare Angler."
+  ]],
   FIRST_TOOL: ["Pick up or buy any Tool. The earliest are the Straight Pin in The Marrow and the Compass, sold by Shakra.",
     "Raccogli o compra uno strumento qualsiasi. I primi sono lo Straight Pin nella Marrow e la Compass, venduta da Shakra."],
   ALL_TOOLS: [["Open the Tools category in the map sidebar: it lists every Tool, and the ones the game files place are pinned on the map.",
@@ -288,10 +332,10 @@ window.GUIDE = {
     "Tappa 6, Mount Fay: sali con le correnti d'aria fino alla vetta; è dietro il pollo gigante.",
     "Tappa 7, The Cradle: dalla panchina in cima vai a destra e in alto, attraverso una stanza di sfida che mette alla prova le Silk Skill.",
     "Poi sconfiggi Lost Lace (Sister of the Void): l'obiettivo si sblocca, con una scena in più dopo i titoli di coda."]],
-  COMPLETION: [["Reach 100%: load your save here and clear every category (masks, spools, fleas, crests, tools, lockets, abilities, maps, Bellhome, wishes).",
+  COMPLETION: [["Reach 100% on the in-game save meter. Sea of Sorrow adds seven possible percentage points through its five tools, the Seafarer Crest and its upgrade.",
     "In Act 3 the Farsight (a Bellhome device) shows the percentage per area.",
     "Finish the game with any ending afterwards."],
-   ["Arriva al 100%: carica qui il salvataggio e completa ogni categoria (maschere, spole, pulci, creste, strumenti, medaglioni, abilità, mappe, Bellhome, desideri).",
+   ["Raggiungi il 100% indicato dal gioco. Sea of Sorrow aggiunge sette punti percentuali con i cinque strumenti, la Seafarer Crest e il suo potenziamento.",
     "Nell'Atto 3 il Farsight (congegno della Bellhome) mostra la percentuale per zona.",
     "Poi finisci il gioco con un finale qualsiasi."]],
   SPEEDRUN_1: [["Finish the game in under 5 hours of save time; 100% isn't needed.",
